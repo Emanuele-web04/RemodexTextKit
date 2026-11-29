@@ -96,6 +96,12 @@ extension StructuredText {
 
       size.height += cache.spacings.reduce(0, +)
 
+      // Never report a width wider than a finite container proposal; otherwise one
+      // overflowing block can expand an enclosing SwiftUI stack or scroll view.
+      if let maxWidth = proposal.width, maxWidth.isFinite {
+        size.width = min(size.width, maxWidth)
+      }
+
       return size
     }
 
@@ -112,6 +118,7 @@ extension StructuredText {
         let viewProposal = viewProposal(width: proposal.width, inset: inset)
         let viewSize = view.sizeThatFits(viewProposal)
         let width = inset + viewSize.width
+        let horizontalSlack = max(0, bounds.width - width)
 
         var point = bounds.origin
         point.x += inset
@@ -121,9 +128,9 @@ extension StructuredText {
         case .leading:
           break  // do nothing
         case .center:
-          point.x += (bounds.width - width) / 2
+          point.x += horizontalSlack / 2
         case .trailing:
-          point.x += bounds.width - width
+          point.x += horizontalSlack
         }
 
         point.y += currentY

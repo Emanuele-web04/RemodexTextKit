@@ -90,7 +90,14 @@ extension PatternTokenizer.Pattern {
   }
 
   static var mathInline: Self {
-    .init(regex: /\$(?!\$)((?:\\\$|[^$\n])+)\$/, tokenType: .mathInline)
+    // Follow Pandoc's inline `$` boundary rules: the opening `$` cannot be followed by
+    // whitespace or another `$`, and the closing `$` cannot be preceded by whitespace or
+    // followed by an ASCII digit so currency (`$10 to $25`, `$5-$10`) and shell variables
+    // (`$HOME and $PATH`) stay plain text.
+    .init(
+      regex: /\$(?!\$)((?:\\\$|[^$\s])(?:(?:\\\$|[^$\n])*(?:\\\$|[^$\s]))?)\$(?![0-9])/,
+      tokenType: .mathInline
+    )
   }
 }
 

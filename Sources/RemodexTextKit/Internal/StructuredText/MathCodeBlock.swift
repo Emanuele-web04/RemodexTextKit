@@ -31,9 +31,7 @@ extension StructuredText {
     }
 
     private var label: some View {
-      WithInlineStyle(content) {
-        TextFragment($0)
-      }
+      MathBlockContent(content)
     }
   }
 }

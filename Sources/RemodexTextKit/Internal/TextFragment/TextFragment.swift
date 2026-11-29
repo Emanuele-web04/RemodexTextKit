@@ -39,9 +39,11 @@ struct TextFragment<Content: AttributedStringProtocol>: View {
   @State private var memo = Memo()
 
   private let content: Content
+  private let adaptsToContainerWidth: Bool
 
-  init(_ content: Content) {
+  init(_ content: Content, adaptsToContainerWidth: Bool = true) {
     self.content = content
+    self.adaptsToContainerWidth = adaptsToContainerWidth
   }
 
   @ViewBuilder
@@ -78,14 +80,15 @@ struct TextFragment<Content: AttributedStringProtocol>: View {
   @ViewBuilder
   private func attachmentSizedText(_ rendering: Rendering) -> some View {
     let renderedText = rendering.text.customAttribute(TextFragmentAttribute())
-    if let textBuilder = rendering.textBuilder {
+    if adaptsToContainerWidth, let textBuilder = rendering.textBuilder {
       renderedText
         .onGeometryChange(for: CGSize?.self, of: \.textContainerSize) { size in
           guard let size else { return }
           textBuilder.sizeChanged(size, environment: textEnvironment)
         }
     } else {
-      // Code/prose without attachments needs no container-size adoption.
+      // Code/prose without attachments, or overflow-scrolling display math, needs no
+      // container-size adoption.
       renderedText
     }
   }

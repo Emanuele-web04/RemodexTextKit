@@ -196,4 +196,77 @@ struct PatternTokenizerTests {
       ]
     )
   }
+
+  @Test func inlineMathSingleCharacter() throws {
+    // given
+    let tokenizer = PatternTokenizer(patterns: [.mathBlock, .mathInline])
+
+    // when
+    let tokens = try tokenizer.tokenize("Let $x$ be positive.")
+
+    // then
+    #expect(
+      tokens == [
+        .init(type: .text, content: "Let "),
+        .init(type: .mathInline, content: "$x$", capturedContent: "x"),
+        .init(type: .text, content: " be positive."),
+      ]
+    )
+  }
+
+  @Test func inlineMathIgnoresCurrencyRanges() throws {
+    // given
+    let tokenizer = PatternTokenizer(patterns: [.mathBlock, .mathInline])
+    let input = "Pricing goes from $10/mo to $25/mo, or $5-$10, and $2000 ($10/mo)."
+
+    // when
+    let tokens = try tokenizer.tokenize(input)
+
+    // then
+    #expect(
+      tokens == [
+        .init(type: .text, content: input)
+      ]
+    )
+  }
+
+  @Test(
+    arguments: [
+      "Uses $HOME and $PATH.",
+      "100$ and 200$",
+      "Spaces inside $ x $ stay text.",
+      "Leading space $ x$ and trailing space $x $.",
+    ]
+  )
+  func inlineMathIgnoresWhitespaceBoundedDollars(input: String) throws {
+    // given
+    let tokenizer = PatternTokenizer(patterns: [.mathBlock, .mathInline])
+
+    // when
+    let tokens = try tokenizer.tokenize(input)
+
+    // then
+    #expect(
+      tokens == [
+        .init(type: .text, content: input)
+      ]
+    )
+  }
+
+  @Test func inlineMathStillParsesAfterCurrencyOnSameLine() throws {
+    // given
+    let tokenizer = PatternTokenizer(patterns: [.mathBlock, .mathInline])
+
+    // when
+    let tokens = try tokenizer.tokenize("It costs $10, $20, and $x + y$.")
+
+    // then
+    #expect(
+      tokens == [
+        .init(type: .text, content: "It costs $10, $20, and "),
+        .init(type: .mathInline, content: "$x + y$", capturedContent: "x + y"),
+        .init(type: .text, content: "."),
+      ]
+    )
+  }
 }
