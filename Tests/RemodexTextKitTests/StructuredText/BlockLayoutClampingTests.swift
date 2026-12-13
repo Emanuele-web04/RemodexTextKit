@@ -19,6 +19,25 @@
       #expect(size.width <= 320.5)
     }
 
+    @Test func containerWidthTableWrapsDuringInitialMeasurement() {
+      let table = StructuredText(
+        markdown: """
+          | Name | Details |
+          | --- | --- |
+          | Alpha | An example with enough words to wrap across several lines on a phone. |
+          | Beta | A final row whose last line must be visible below a wrapped row. |
+          """
+      )
+      .remodex.tableStyle(.overflow(relativeWidth: 1))
+      .remodex.overflowMode(.scroll)
+
+      let narrow = measuredSize(table, width: 320)
+      let wide = measuredSize(table, width: 900)
+
+      #expect(narrow.width <= 320.5)
+      #expect(narrow.height > wide.height)
+    }
+
     @Test func shortDisplayMathKeepsCompactWidth() {
       let view = StructuredText(
         markdown: "$$a^2 + b^2 = c^2$$",
