@@ -19,16 +19,56 @@ extension StructuredText {
     }
 
     public func makeBody(configuration: Configuration) -> some View {
-      Overflow(reportsContainerWidth: false) { state in
-        configuration.label
-          .fixedSize(horizontal: false, vertical: true)
-          .modifier(OverflowWidthLimit(relativeWidth: state == .wrap ? nil : relativeWidth))
-          .padding(Self.borderWidth)
+      TableBody(label: configuration.label, relativeWidth: relativeWidth)
+        .environment(
+          \.tableDividers, .init(color: DynamicColor.grayTertiary, thickness: Self.borderWidth)
+        )
+        .remodex.blockSpacing(.fontScaled(top: 1.6, bottom: 1.6))
+    }
+
+    private struct TableBody: View {
+      @Environment(\.overflowMode) private var mode
+      let label: Configuration.Label
+      let relativeWidth: CGFloat
+
+      var body: some View {
+        let grid = label.fixedSize(horizontal: false, vertical: true)
+        if mode == .scroll, relativeWidth == 1 {
+          // A scroll view's width ruler is unavailable during initial sizing. Measuring
+          // the grid at its ideal width then underestimates the height of wrapped rows.
+          // Use the parent's width directly unless even the minimum columns need scrolling.
+          let fittedGrid = FittingGrid { grid }.padding(borderWidth)
+          ViewThatFits(in: .horizontal) {
+            fittedGrid
+            Overflow { fittedGrid }
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+          Overflow(reportsContainerWidth: false) { state in
+            grid
+              .modifier(OverflowWidthLimit(relativeWidth: state == .wrap ? nil : relativeWidth))
+              .padding(borderWidth)
+          }
+        }
       }
-      .environment(
-        \.tableDividers, .init(color: DynamicColor.grayTertiary, thickness: Self.borderWidth)
-      )
-      .remodex.blockSpacing(.fontScaled(top: 1.6, bottom: 1.6))
+    }
+
+    // ViewThatFits probes ideal width first. Offer the narrowest readable grid for
+    // that probe and for horizontal scrolling, then wrap at the actual finite width.
+    private struct FittingGrid: Layout {
+      func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews.first?.sizeThatFits(gridProposal(proposal)) ?? .zero
+      }
+
+      func placeSubviews(
+        in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+      ) {
+        subviews.first?.place(at: bounds.origin, proposal: gridProposal(proposal))
+      }
+
+      private func gridProposal(_ proposal: ProposedViewSize) -> ProposedViewSize {
+        .init(width: proposal.width ?? 0, height: nil)
+      }
     }
   }
 }

@@ -95,6 +95,21 @@
       XCTAssertEqual(measurement.distinctReportedHeights.count, 1, "\(measurement)")
     }
 
+    func testContainerWidthTableMeasuresWrappedRowsBeforeMounting() {
+      let view = StructuredText(
+        markdown: """
+          | Item | Description | Status |
+          | --- | --- | --- |
+          | A | A long description that must wrap across several lines in a narrow column. | Ready |
+          | B | Another wrapped description with 中文 and **bold** text on the last row. | 🟢 Done |
+          """
+      )
+      .remodex.tableStyle(.overflow(relativeWidth: 1))
+      .remodex.overflowMode(.scroll)
+
+      assertStableSize(view)
+    }
+
     func testListCollapsesItsMarginsWithTheParagraphsInsideIt() {
       let spacing = Self.spacingBetween("Paragraph.", and: "- Item one\n- Item two")
 
